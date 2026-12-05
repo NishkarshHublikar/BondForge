@@ -83,6 +83,46 @@ public class BondController {
         );
     }
 
+        @PostMapping("/price-with-accrued-interest")
+    public BondPricingWithAccruedInterestResponse priceBondWithAccruedInterest(
+            @Valid @RequestBody BondPricingRequest request
+    ) {
+        BondTerms bond = toBondTerms(
+                request.bondId(),
+                request.faceValue(),
+                request.annualCouponRate(),
+                request.issueDate(),
+                request.maturityDate(),
+                request.couponFrequency(),
+                request.dayCountConvention(),
+                request.currency()
+        );
+
+        BondPricingResult pricing = BondPricer.priceWithAccruedInterest(
+                bond,
+                request.valuationDate(),
+                request.annualMarketYield()
+        );
+
+        BondRiskMetrics riskMetrics = BondRiskAnalyzer.analyze(
+                bond,
+                request.valuationDate(),
+                request.annualMarketYield()
+        );
+
+        List<CashFlow> futureCashFlows = CashFlowGenerator.generate(bond)
+                .stream()
+                .filter(flow -> flow.paymentDate()
+                        .isAfter(request.valuationDate()))
+                .toList();
+
+        return new BondPricingWithAccruedInterestResponse(
+                pricing,
+                riskMetrics,
+                futureCashFlows
+        );
+    }
+
     @PostMapping("/ytm")
     public YtmResponse calculateYtm(
             @Valid @RequestBody BondYtmRequest request
