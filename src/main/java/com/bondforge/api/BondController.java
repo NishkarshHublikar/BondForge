@@ -1,0 +1,102 @@
+package com.bondforge.api;
+
+import com.bondforge.engine.*;
+import com.bondforge.model.BondTerms;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+
+@RestController
+@RequestMapping("/api/v1/bonds")
+public class BondController {
+
+    @PostMapping("/price")
+    public BondPricingResponse priceBond(
+            @Valid @RequestBody BondPricingRequest request
+    ) {
+        BondTerms bond = toBondTerms(
+                request.bondId(),
+                request.faceValue(),
+                request.annualCouponRate(),
+                request.issueDate(),
+                request.maturityDate(),
+                request.couponFrequency(),
+                request.dayCountConvention(),
+                request.currency()
+        );
+
+        BondPrice price = BondPricer.price(
+                bond,
+                request.valuationDate(),
+                request.annualMarketYield()
+        );
+
+        BondRiskMetrics riskMetrics = BondRiskAnalyzer.analyze(
+                bond,
+                request.valuationDate(),
+                request.annualMarketYield()
+        );
+
+        return new BondPricingResponse(
+                price,
+                riskMetrics,
+                CashFlowGenerator.generate(bond).stream()
+                        .filter(flow -> flow.paymentDate()
+                                .isAfter(request.valuationDate()))
+                        .toList()
+        );
+    }
+
+    @PostMapping("/ytm")
+    public YtmResponse calculateYtm(
+            @Valid @RequestBody BondYtmRequest request
+    ) {
+        BondTerms bond = toBondTerms(
+                request.bondId(),
+                request.faceValue(),
+                request.annualCouponRate(),
+                request.issueDate(),
+                request.maturityDate(),
+                request.couponFrequency(),
+                request.dayCountConvention(),
+                request.currency()
+        );
+
+        BigDecimal yield = YieldToMaturitySolver.solve(
+                bond,
+                request.valuationDate(),
+                request.marketPrice()
+        );
+
+        return new YtmResponse(request.marketPrice(), yield);
+    }
+
+    private BondTerms toBondTerms(
+            String bondId,
+            BigDecimal faceValue,
+            BigDecimal couponRate,
+            java.time.LocalDate issueDate,
+            java.time.LocalDate maturityDate,
+            int frequency,
+            com.bondforge.model.DayCountConvention convention,
+            String currency
+    ) {
+        return new BondTerms(
+                bondId,
+                faceValue,
+                couponRate,
+                issueDate,
+                maturityDate,
+                frequency,
+                convention,
+                currency
+        );
+    }
+
+    public record YtmResponse(
+            BigDecimal marketPrice,
+            BigDecimal annualYield
+    ) {
+    }
+}
