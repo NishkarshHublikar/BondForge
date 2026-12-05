@@ -1,3 +1,4 @@
+
 package com.bondforge.engine;
 
 import com.bondforge.model.BondTerms;
@@ -82,6 +83,38 @@ public final class BondPricer {
                 presentValue.setScale(8, RoundingMode.HALF_EVEN),
                 bond.currency(),
                 discountedCount
+        );
+    }
+
+    // NEW METHOD: Clean price, dirty price and accrued interest
+    public static BondPricingResult priceWithAccruedInterest(
+            BondTerms bond,
+            LocalDate valuationDate,
+            BigDecimal annualMarketYield
+    ) {
+        BondPrice dirtyPrice = price(
+                bond,
+                valuationDate,
+                annualMarketYield
+        );
+
+        BigDecimal accruedInterest =
+                AccruedInterestCalculator.calculate(bond, valuationDate);
+
+        BigDecimal accruedRounded = accruedInterest.setScale(
+                8, RoundingMode.HALF_EVEN
+        );
+
+        BigDecimal cleanPrice = dirtyPrice.presentValue()
+                .subtract(accruedRounded)
+                .setScale(8, RoundingMode.HALF_EVEN);
+
+        return new BondPricingResult(
+                dirtyPrice.presentValue(),
+                accruedRounded,
+                cleanPrice,
+                dirtyPrice.currency(),
+                dirtyPrice.cashFlowCount()
         );
     }
 }
