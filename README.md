@@ -1,4 +1,4 @@
-﻿# BondForge
+# BondForge
 
 **BondForge** is a Java-based fixed-income bond pricing engine built with Spring Boot and PostgreSQL. It provides bond cash-flow generation, present-value pricing, yield-to-maturity calculation, accrued interest, duration, convexity and market-data-driven valuation through REST APIs.
 
@@ -35,14 +35,14 @@
 
 The application is organized into the following layers:
 
-- `model` â€” bond terms and day-count conventions.
-- `engine` â€” pricing, coupon schedules, cash flows, accrued interest, YTM and risk analytics.
-- `api` â€” REST controllers and request/response models.
-- `persistence` â€” JPA entities, repositories and services.
+- `model` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â bond terms and day-count conventions.
+- `engine` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â pricing, coupon schedules, cash flows, accrued interest, YTM and risk analytics.
+- `api` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â REST controllers and request/response models.
+- `persistence` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â JPA entities, repositories and services.
 
 **Request flow:**
 
-REST Controller â†’ Validation â†’ Bond Engine / Persistence Services â†’ PostgreSQL (when required) â†’ JSON Response.
+REST Controller ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ Validation ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ Bond Engine / Persistence Services ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ PostgreSQL (when required) ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ JSON Response.
 
 The core pricing engine is implemented using stateless calculation methods, allowing pricing operations to execute concurrently without shared mutable pricing state.
 
@@ -129,47 +129,29 @@ Run the application:
 ### Prerequisites
 
 - Docker Desktop with the Docker Compose plugin
+- PowerShell
 
-1. Clone the repository.
-2. Create a local `.env` file from the example:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-3. Edit `.env` and set your own database password:
-
-```dotenv
-DB_PASSWORD=your_database_password
-```
-
-4. Build and start the application:
+Run the complete sample evaluation with one command:
 
 ```powershell
-docker compose up --build -d
+powershell -ExecutionPolicy Bypass -File .\scripts\evaluate.ps1
 ```
 
-5. Verify the containers:
+The script builds and starts the containers, waits for application health, registers a sample bond, submits market data, and exercises pricing and elasticity endpoints. The verified run completed in 57.26 seconds on the development machine.
 
-```powershell
-docker compose ps
-```
-
-6. Check application health:
-
-```powershell
-Invoke-RestMethod http://localhost:8080/actuator/health
-```
-
-The application is available at `http://localhost:8080`.
-
-Stop the containers without deleting the database volume:
+To stop the containers:
 
 ```powershell
 docker compose down
 ```
 
-To remove the database volume as well, use `docker compose down -v`. This permanently deletes the persisted container database data.
+To remove the database volume as well:
+
+```powershell
+docker compose down -v
+```
+
+This permanently deletes the persisted container database data.
 
 ## Testing
 
@@ -193,27 +175,27 @@ The test suite covers:
 - Concurrent pricing consistency
 - A local pricing performance benchmark
 
-Latest verified clean test run: **63 tests, 0 failures and 0 errors**.
+Latest verified clean test run: **77 tests, 0 failures, 0 errors and 0 skipped** (December 6, 2026).
 
 ### Performance measurement
 
 A local single-thread pricing microbenchmark uses 2,000 warm-up operations followed by 10,000 measured operations.
 
-One recorded run:
+Latest recorded run:
 
 | Metric | Result |
 |---|---:|
-| Throughput | 57,688 operations/sec |
-| p50 latency | 13.2 Âµs |
-| p95 latency | 24.8 Âµs |
-| p99 latency | 55.9 Âµs |
+| Throughput | 61,429.17 operations/sec |
+| p50 latency | 13.8 microseconds |
+| p95 latency | 26.9 microseconds |
+| p99 latency | 55.1 microseconds |
 
-These are machine-specific microbenchmark results, not production throughput guarantees or formal JMH measurements.
+The December 6, 2026 run used 2,000 warm-up and 10,000 measured operations. Baseline: INR 1,000 face value, 8% semi-annual coupon, January 1, 2025 to January 1, 2030, ACT_365_FIXED, 10% market yield and January 1, 2026 valuation date. Environment: Windows 11 Home Single Language build 26300, Intel Core i5-13500H, 15.7 GB RAM and Java 24.0.2. These are machine-specific single-thread microbenchmark results, not production throughput guarantees or formal JMH measurements.
 
 ## Assumptions and Limitations
 
 - Coupon schedules are maturity-anchored and support an irregular first coupon period. Configurable short/long first and final stub conventions are not implemented.
-- Business-day adjustments and ex-coupon date handling are not implemented.
+- Business-day payment-date adjustments are implemented in the schedule and cash-flow layers (weekends and configured holidays; UNADJUSTED, FOLLOWING, MODIFIED_FOLLOWING and PRECEDING). Accrual boundaries remain unadjusted. Configurable stub execution, ex-coupon handling, and REST/database configuration of schedule conventions are not implemented; API and persistence use defaults.
 - Accrued interest is calculated proportionally within the coupon period using the selected day-count convention.
 - Pricing uses fractional discount periods derived from the selected day-count convention.
 - The YTM solver is designed for conventional positive bullet-bond cash flows and does not guarantee a unique solution for non-standard cash-flow structures.
@@ -224,24 +206,24 @@ These are machine-specific microbenchmark results, not production throughput gua
 
 ```text
 bondforge/
-â”œâ”€â”€ .mvn/
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ main/
-â”‚   â”‚   â”œâ”€â”€ java/com/bondforge/
-â”‚   â”‚   â”‚   â”œâ”€â”€ api/
-â”‚   â”‚   â”‚   â”œâ”€â”€ engine/
-â”‚   â”‚   â”‚   â”œâ”€â”€ model/
-â”‚   â”‚   â”‚   â””â”€â”€ persistence/
-â”‚   â”‚   â””â”€â”€ resources/
-â”‚   â””â”€â”€ test/
-â”œâ”€â”€ .dockerignore
-â”œâ”€â”€ .env.example
-â”œâ”€â”€ .gitignore
-â”œâ”€â”€ Dockerfile
-â”œâ”€â”€ compose.yaml
-â”œâ”€â”€ mvnw
-â”œâ”€â”€ mvnw.cmd
-â””â”€â”€ pom.xml
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ .mvn/
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ src/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ main/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ java/com/bondforge/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ api/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ engine/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ model/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬ÂÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ persistence/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬ÂÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ resources/
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬Å¡   ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬ÂÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ test/
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ .dockerignore
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ .env.example
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ .gitignore
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Dockerfile
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ compose.yaml
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ mvnw
+ÃƒÂ¢Ã¢â‚¬ÂÃ…â€œÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ mvnw.cmd
+ÃƒÂ¢Ã¢â‚¬ÂÃ¢â‚¬ÂÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ pom.xml
 ```
 
 ## License
