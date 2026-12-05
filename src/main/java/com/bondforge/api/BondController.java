@@ -146,6 +146,21 @@ public class BondController {
 
         return new YtmResponse(request.marketPrice(), yield);
     }
+    
+    @PostMapping("/elasticity")
+    public PriceElasticityResponse calculatePriceElasticity(
+            @Valid @RequestBody PriceElasticityRequest request
+    ) {
+        PriceElasticityResult result =
+                PriceElasticityCalculator.calculate(
+                        request.price1(),
+                        request.quantity1(),
+                        request.price2(),
+                        request.quantity2()
+                );
+
+        return PriceElasticityResponse.from(result);
+    }
 
     private BondTerms toBondTerms(
             String bondId,

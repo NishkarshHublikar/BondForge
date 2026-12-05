@@ -161,4 +161,47 @@ class BondApiIntegrationTest {
         assertTrue(cleanDirtyResponse.body().contains("cleanPrice"));
         assertTrue(cleanDirtyResponse.body().contains("accruedInterest"));
     }
+
+    @Test
+    void calculatesPriceElasticityThroughRestApi() throws Exception {
+
+        String requestBody = """
+                {
+                  "price1": 980,
+                  "quantity1": 10000,
+                  "price2": 1000,
+                  "quantity2": 8000
+                }
+                """;
+
+        HttpResponse<String> response = send(
+                "/api/v1/bonds/elasticity",
+                "POST",
+                requestBody
+        );
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("-11.0000000000000000"));
+        assertTrue(response.body().contains("ELASTIC"));
+    }
+    @Test
+    void rejectsNegativeDemandThroughRestApi() throws Exception {
+
+        String requestBody = """
+                {
+                  "price1": 980,
+                  "quantity1": -100,
+                  "price2": 1000,
+                  "quantity2": 8000
+                }
+                """;
+
+        HttpResponse<String> response = send(
+                "/api/v1/bonds/elasticity",
+                "POST",
+                requestBody
+        );
+
+        assertEquals(400, response.statusCode());
+    }
 }
