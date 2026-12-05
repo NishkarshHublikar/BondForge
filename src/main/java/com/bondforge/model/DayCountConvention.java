@@ -6,7 +6,7 @@ public enum DayCountConvention {
 
     ACT_365_FIXED,
 
-    THIRTY_360,
+    THIRTY_360_US,
 
-    ACT_ACT
+    ACT_ACT_ISDA
 }
