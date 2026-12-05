@@ -1,11 +1,9 @@
-
 package com.bondforge.engine;
 
 import com.bondforge.model.BondTerms;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -20,7 +18,7 @@ public final class CashFlowGenerator {
     public static List<CashFlow> generate(BondTerms bond) {
         Objects.requireNonNull(bond, "Bond terms are required");
 
-        List<LocalDate> paymentDates = CouponSchedule.generate(bond);
+        List<CouponPeriod> periods = CouponSchedule.generatePeriods(bond);
         List<CashFlow> cashFlows = new ArrayList<>();
 
         int monthsBetweenPayments = 12 / bond.couponFrequency();
@@ -33,20 +31,17 @@ public final class CashFlowGenerator {
                         RoundingMode.HALF_EVEN
                 );
 
-        for (int i = 0; i < paymentDates.size(); i++) {
-            LocalDate paymentDate = paymentDates.get(i);
+        for (int i = 0; i < periods.size(); i++) {
+            CouponPeriod period = periods.get(i);
 
             BigDecimal couponAmount = regularCoupon;
 
-            // Adjust the first coupon if the initial period is irregular.
-            if (i == 0 &&
-                    !paymentDate.equals(
-                            bond.issueDate().plusMonths(monthsBetweenPayments)
-                    )) {
-
+            if (i == 0 && !period.accrualEndDate().equals(
+                    bond.issueDate().plusMonths(monthsBetweenPayments)
+            )) {
                 BigDecimal yearFraction = DayCountCalculator.yearFraction(
-                        bond.issueDate(),
-                        paymentDate,
+                        period.accrualStartDate(),
+                        period.accrualEndDate(),
                         bond.dayCountConvention()
                 );
 
@@ -56,7 +51,8 @@ public final class CashFlowGenerator {
                         .setScale(SCALE, RoundingMode.HALF_EVEN);
             }
 
-            boolean isMaturity = paymentDate.equals(bond.maturityDate());
+            boolean isMaturity =
+                    period.accrualEndDate().equals(bond.maturityDate());
 
             BigDecimal principal = isMaturity
                     ? bond.faceValue()
@@ -65,7 +61,7 @@ public final class CashFlowGenerator {
             BigDecimal total = couponAmount.add(principal);
 
             cashFlows.add(new CashFlow(
-                    paymentDate,
+                    period.paymentDate(),
                     couponAmount,
                     principal,
                     total
