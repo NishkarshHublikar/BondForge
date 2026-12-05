@@ -1,3 +1,4 @@
+
 package com.bondforge.engine;
 
 import com.bondforge.model.BondTerms;
@@ -22,7 +23,9 @@ public final class CashFlowGenerator {
         List<LocalDate> paymentDates = CouponSchedule.generate(bond);
         List<CashFlow> cashFlows = new ArrayList<>();
 
-        BigDecimal couponAmount = bond.faceValue()
+        int monthsBetweenPayments = 12 / bond.couponFrequency();
+
+        BigDecimal regularCoupon = bond.faceValue()
                 .multiply(bond.annualCouponRate())
                 .divide(
                         BigDecimal.valueOf(bond.couponFrequency()),
@@ -30,7 +33,29 @@ public final class CashFlowGenerator {
                         RoundingMode.HALF_EVEN
                 );
 
-        for (LocalDate paymentDate : paymentDates) {
+        for (int i = 0; i < paymentDates.size(); i++) {
+            LocalDate paymentDate = paymentDates.get(i);
+
+            BigDecimal couponAmount = regularCoupon;
+
+            // Adjust the first coupon if the initial period is irregular.
+            if (i == 0 &&
+                    !paymentDate.equals(
+                            bond.issueDate().plusMonths(monthsBetweenPayments)
+                    )) {
+
+                BigDecimal yearFraction = DayCountCalculator.yearFraction(
+                        bond.issueDate(),
+                        paymentDate,
+                        bond.dayCountConvention()
+                );
+
+                couponAmount = bond.faceValue()
+                        .multiply(bond.annualCouponRate())
+                        .multiply(yearFraction)
+                        .setScale(SCALE, RoundingMode.HALF_EVEN);
+            }
+
             boolean isMaturity = paymentDate.equals(bond.maturityDate());
 
             BigDecimal principal = isMaturity

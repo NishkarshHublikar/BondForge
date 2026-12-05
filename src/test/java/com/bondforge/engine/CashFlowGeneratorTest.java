@@ -74,4 +74,35 @@ class CashFlowGeneratorTest {
                 () -> flows.add(flows.get(0))
         );
     }
+    @Test
+    void calculatesShortFirstCouponUsingDayCountConvention() {
+    BondTerms bond = new BondTerms(
+            "BOND-STUB",
+            new BigDecimal("1000"),
+            new BigDecimal("0.08"),
+            LocalDate.of(2025, 2, 1),
+            LocalDate.of(2026, 1, 1),
+            2,
+            DayCountConvention.ACT_365_FIXED,
+            "INR"
+    );
+
+    List<CashFlow> flows = CashFlowGenerator.generate(bond);
+
+    BigDecimal expectedCoupon = new BigDecimal("1000")
+        .multiply(new BigDecimal("0.08"))
+        .multiply(
+                DayCountCalculator.yearFraction(
+                        LocalDate.of(2025, 2, 1),
+                        LocalDate.of(2025, 7, 1),
+                        DayCountConvention.ACT_365_FIXED
+                )
+        )
+        .setScale(12, java.math.RoundingMode.HALF_EVEN);
+
+    assertEquals(
+            0,
+            expectedCoupon.compareTo(flows.get(0).couponAmount())
+    );
+}
 }
