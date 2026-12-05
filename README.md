@@ -1,4 +1,4 @@
-# BondForge
+﻿# BondForge
 
 **BondForge** is a Java-based fixed-income bond pricing engine built with Spring Boot and PostgreSQL. It provides bond cash-flow generation, present-value pricing, yield-to-maturity calculation, accrued interest, duration, convexity and market-data-driven valuation through REST APIs.
 
@@ -7,11 +7,12 @@
 - **Bond modelling:** Immutable bond terms with validation for face value, coupon rate, dates, coupon frequency, currency and day-count convention.
 - **Day-count conventions:** ACT/360, ACT/365 Fixed, 30/360 US and ACT/ACT ISDA.
 - **Coupon schedules:** Maturity-anchored coupon schedules supporting annual, semi-annual, quarterly and monthly frequencies.
-- **Cash-flow generation:** Coupon payments and principal repayment at maturity.
+- **Cash-flow generation:** Coupon payments, principal repayment at maturity and irregular first coupon periods.
 - **Bond pricing:** Present value of future cash flows using periodic market yields and fractional discount periods.
 - **Accrued interest:** Dirty price, accrued interest and clean price calculation.
 - **Yield to maturity:** Numerical YTM solver using bisection.
 - **Risk analytics:** Macaulay duration, modified duration and convexity.
+- **Price elasticity:** Midpoint (arc) price elasticity calculation with elastic, inelastic and unit-elastic classification.
 - **Market data:** Store and retrieve historical market yields and price bonds using the latest eligible quote.
 - **Persistence:** PostgreSQL-backed bond and market-data storage.
 - **Containerization:** Multi-stage Docker build and Docker Compose deployment.
@@ -34,14 +35,14 @@
 
 The application is organized into the following layers:
 
-- `model` — bond terms and day-count conventions.
-- `engine` — pricing, coupon schedules, cash flows, accrued interest, YTM and risk analytics.
-- `api` — REST controllers and request/response models.
-- `persistence` — JPA entities, repositories and services.
+- `model` â€” bond terms and day-count conventions.
+- `engine` â€” pricing, coupon schedules, cash flows, accrued interest, YTM and risk analytics.
+- `api` â€” REST controllers and request/response models.
+- `persistence` â€” JPA entities, repositories and services.
 
 **Request flow:**
 
-REST Controller → Validation → Bond Engine / Persistence Services → PostgreSQL (when required) → JSON Response.
+REST Controller â†’ Validation â†’ Bond Engine / Persistence Services â†’ PostgreSQL (when required) â†’ JSON Response.
 
 The core pricing engine is implemented using stateless calculation methods, allowing pricing operations to execute concurrently without shared mutable pricing state.
 
@@ -192,7 +193,7 @@ The test suite covers:
 - Concurrent pricing consistency
 - A local pricing performance benchmark
 
-Latest recorded clean test run: **54 tests, 0 failures, 0 errors and 0 skipped**.
+Latest verified clean test run: **63 tests, 0 failures and 0 errors**.
 
 ### Performance measurement
 
@@ -203,15 +204,15 @@ One recorded run:
 | Metric | Result |
 |---|---:|
 | Throughput | 57,688 operations/sec |
-| p50 latency | 13.2 µs |
-| p95 latency | 24.8 µs |
-| p99 latency | 55.9 µs |
+| p50 latency | 13.2 Âµs |
+| p95 latency | 24.8 Âµs |
+| p99 latency | 55.9 Âµs |
 
 These are machine-specific microbenchmark results, not production throughput guarantees or formal JMH measurements.
 
 ## Assumptions and Limitations
 
-- Coupon schedules are maturity-anchored and do not implement stub periods.
+- Coupon schedules are maturity-anchored and support an irregular first coupon period. Configurable short/long first and final stub conventions are not implemented.
 - Business-day adjustments and ex-coupon date handling are not implemented.
 - Accrued interest is calculated proportionally within the coupon period using the selected day-count convention.
 - Pricing uses fractional discount periods derived from the selected day-count convention.
@@ -223,24 +224,24 @@ These are machine-specific microbenchmark results, not production throughput gua
 
 ```text
 bondforge/
-├── .mvn/
-├── src/
-│   ├── main/
-│   │   ├── java/com/bondforge/
-│   │   │   ├── api/
-│   │   │   ├── engine/
-│   │   │   ├── model/
-│   │   │   └── persistence/
-│   │   └── resources/
-│   └── test/
-├── .dockerignore
-├── .env.example
-├── .gitignore
-├── Dockerfile
-├── compose.yaml
-├── mvnw
-├── mvnw.cmd
-└── pom.xml
+â”œâ”€â”€ .mvn/
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ main/
+â”‚   â”‚   â”œâ”€â”€ java/com/bondforge/
+â”‚   â”‚   â”‚   â”œâ”€â”€ api/
+â”‚   â”‚   â”‚   â”œâ”€â”€ engine/
+â”‚   â”‚   â”‚   â”œâ”€â”€ model/
+â”‚   â”‚   â”‚   â””â”€â”€ persistence/
+â”‚   â”‚   â””â”€â”€ resources/
+â”‚   â””â”€â”€ test/
+â”œâ”€â”€ .dockerignore
+â”œâ”€â”€ .env.example
+â”œâ”€â”€ .gitignore
+â”œâ”€â”€ Dockerfile
+â”œâ”€â”€ compose.yaml
+â”œâ”€â”€ mvnw
+â”œâ”€â”€ mvnw.cmd
+â””â”€â”€ pom.xml
 ```
 
 ## License
