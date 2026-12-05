@@ -1,5 +1,6 @@
 package com.bondforge.api;
 
+import com.bondforge.persistence.MarketDataNotFoundException;
 import com.bondforge.persistence.BondNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -15,12 +16,15 @@ import java.util.Map;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-    @ExceptionHandler(BondNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNotFound(
-            BondNotFoundException exception
-    ) {
+        @ExceptionHandler({
+                BondNotFoundException.class,
+                MarketDataNotFoundException.class
+        })
+        public ResponseEntity<Map<String, Object>> handleNotFound(
+                RuntimeException exception
+        ) {
         return response(HttpStatus.NOT_FOUND, exception.getMessage());
-    }
+        }
 
     @ExceptionHandler({
             DuplicateKeyException.class,
