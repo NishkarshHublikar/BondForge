@@ -2,14 +2,49 @@ package com.bondforge.api;
 
 import com.bondforge.engine.*;
 import com.bondforge.model.BondTerms;
+import com.bondforge.persistence.BondService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/bonds")
 public class BondController {
+
+    private final BondService bondService;
+
+    public BondController(BondService bondService) {
+        this.bondService = bondService;
+    }
+
+    @PostMapping
+    public BondTerms createBond(
+            @Valid @RequestBody BondRegistrationRequest request
+    ) {
+        return bondService.createBond(toBondTerms(
+                request.bondId(),
+                request.faceValue(),
+                request.annualCouponRate(),
+                request.issueDate(),
+                request.maturityDate(),
+                request.couponFrequency(),
+                request.dayCountConvention(),
+                request.currency()
+        ));
+    }
+
+    @GetMapping("/{bondId}")
+    public BondTerms getBond(@PathVariable String bondId) {
+        return bondService.getBond(bondId);
+    }
+
+    @GetMapping
+    public List<BondTerms> getAllBonds() {
+        return bondService.getAllBonds();
+    }
 
     @PostMapping("/price")
     public BondPricingResponse priceBond(
@@ -76,8 +111,8 @@ public class BondController {
             String bondId,
             BigDecimal faceValue,
             BigDecimal couponRate,
-            java.time.LocalDate issueDate,
-            java.time.LocalDate maturityDate,
+            LocalDate issueDate,
+            LocalDate maturityDate,
             int frequency,
             com.bondforge.model.DayCountConvention convention,
             String currency
